@@ -6,7 +6,6 @@ nonisolated struct MediaItem: Identifiable {
     let id: String
     let name: String
     let bytes: Int
-    let isVideo: Bool
 }
 
 @concurrent nonisolated func scanLibrary(onProgress: @MainActor @Sendable (Double) -> Void) async -> [MediaItem] {
@@ -18,7 +17,7 @@ nonisolated struct MediaItem: Identifiable {
         let resources = PHAssetResource.assetResources(for: asset)
         let total = resources.compactMap { $0.dataSize }.reduce(0, +)
         let name = resources.first?.filename ?? "Unknown"
-        items.append(MediaItem(id: asset.localIdentifier, name: name, bytes: total, isVideo: asset.mediaType == .video))
+        items.append(MediaItem(id: asset.localIdentifier, name: name, bytes: total))
         if index % 50 == 0 {
             await onProgress(Double(index + 1) / Double(assets.count))
         }
@@ -54,28 +53,32 @@ struct ContentView: View {
         NavigationStack {
             List(items, selection: $selected) {item in
                 HStack {
-                    Thumbnail(id: item.id)
-                        .overlay {
-                            if item.isVideo {
+                    Button {
+                        previewing = item
+                    } label: {
+                        Thumbnail(id: item.id)
+                            .overlay {
                                 Image(systemName: "play.circle.fill").foregroundStyle(.white)
                             }
+                    }
+                    .buttonStyle(.borderless)
+                    
+                    Button {
+                        if selected.contains(item.id) {
+                            selected.remove(item.id)
+                        }else {
+                            selected.insert(item.id)
                         }
-                        
-                    Text(item.name)
-                    Spacer()
-                    Text(Int64(item.bytes).formatted(.byteCount(style: .file)))
-                }
-                .contextMenu {
-                    if item.isVideo {
-                        Button("Open Full Screen", systemImage: "play.rectangle") {
-                            previewing = item
+                    } label: {
+                        HStack {
+                            Text(item.name)
+                            Spacer()
+                            Text(Int64(item.bytes).formatted(.byteCount(style: .file)))
+                            Image(systemName: selected.contains(item.id) ? "checkmark.circle.fill" : "circle")
                         }
                     }
-                } preview: {
-                    if item.isVideo {
-                        VideoPreview(id: item.id)
-                            .frame(width: 300, height: 460)
-                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.primary)
                 }
             }
             .navigationTitle(message)
@@ -86,9 +89,6 @@ struct ContentView: View {
                 VideoPreview(id: item.id)
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    EditButton()
-                }
                     ToolbarItem(placement: .bottomBar) {
                         Button("Delete \(selected.count) ( \(Int64(selectedBytes).formatted(.byteCount(style: .file))))", role: .destructive) {
                         Task { await deleteSelected() }
