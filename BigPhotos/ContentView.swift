@@ -10,7 +10,7 @@ nonisolated struct MediaItem: Identifiable {
 }
 
 @concurrent nonisolated func scanLibrary(onProgress: @MainActor @Sendable (Double) -> Void) async -> [MediaItem] {
-    let assets = PHAsset.fetchAssets(with: nil)
+    let assets = PHAsset.fetchAssets(with: PHAssetMediaType.video, options: nil)
     var items: [MediaItem] = []
     
     for index in 0..<assets.count {
