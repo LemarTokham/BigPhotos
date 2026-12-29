@@ -1,6 +1,11 @@
 # BigPhotos
 An iPhone app that finds your largest videos so you can free up space.
 
+# Demo
+https://github.com/user-attachments/assets/ca06bff4-0b23-4a40-998d-0fe43cfef000
+
+
+
 ## Why
 Apple's Photos app can't sort by file size, making it very annoying trying to free up space.
 
